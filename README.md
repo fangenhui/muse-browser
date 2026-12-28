@@ -1,9 +1,10 @@
 # Muse浏览器 (Muse Browser)
 
-一个极简的安卓浏览器壳子，纯 Java 手写，无 AndroidX、无第三方库，APK 约 87KB。
+一个极简的安卓浏览器壳子，纯 Java 手写，无 AndroidX、无第三方库，APK 约 88KB。
 
-A minimal Android browser shell, pure Java, no AndroidX, no third-party libraries. APK ~87KB.
+A minimal Android browser shell, pure Java, no AndroidX, no third-party libraries. APK ~88KB.
 
+直接下载： https://raw.githubusercontent.com/fangenhui/muse-browser/main/muse-%E6%B5%8F%E8%A7%88%E5%99%A8-3.0.apk
 ## 功能 / Features
 
 - 多标签（底部弹出式标签面板，左右滑关闭）、夜间模式、隐身模式、全屏、电脑模式
