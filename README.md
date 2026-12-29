@@ -1,5 +1,9 @@
 # Muse浏览器 (Muse Browser)
 
+https://raw.githubusercontent.com/fangenhui/muse-browser/main/IMG_20261229_131524.jpg
+
+https://raw.githubusercontent.com/fangenhui/muse-browser/main/IMG_20261229_131550.jpg
+
 一个极简的安卓浏览器壳子，纯 Java 手写，无 AndroidX、无第三方库，APK 约 88KB。
 
 A minimal Android browser shell, pure Java, no AndroidX, no third-party libraries. APK ~88KB.
