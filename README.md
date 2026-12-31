@@ -9,6 +9,7 @@
 A minimal Android browser shell, pure Java, no AndroidX, no third-party libraries. APK ~88KB.
 
 直接下载： https://raw.githubusercontent.com/fangenhui/muse-browser/main/muse-browser-6.0.apk
+
 ## 功能 / Features
 
 - 多标签（底部弹出式标签面板，左右滑关闭）、夜间模式、隐身模式、全屏、电脑模式
