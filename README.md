@@ -1,6 +1,6 @@
 # Muse浏览器 (Muse Browser)
 
-![浏览器截图](https://raw.githubusercontent.com/fangenhui/muse-browser/main/IMG_20261229_131524.jpg)
+![极简安卓浏览器截图，极速好用](https://raw.githubusercontent.com/fangenhui/muse-browser/main/IMG_20261229_131524.jpg)
 
 ![极速，极简，安卓浏览器](https://raw.githubusercontent.com/fangenhui/muse-browser/main/IMG_20261229_131550.jpg)
 
@@ -8,7 +8,7 @@
 
 A minimal Android browser shell, pure Java, no AndroidX, no third-party libraries. APK ~88KB.
 
-直接下载： https://raw.githubusercontent.com/fangenhui/muse-browser/main/muse-browser-6.0.apk
+直接下载： https://raw.githubusercontent.com/fangenhui/muse-browser/main/muse-browser-7.0.apk
 
 ## 功能 / Features
 
