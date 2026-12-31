@@ -19,7 +19,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     SharedPreferences prefs;
-    boolean night, desktop, incognito, fullscreen, showingHome = true;
+    boolean night, desktop, incognito, fullscreen, showingHome = true, webEn = true;
     int overlayTab = -1;
     String engine = "百度";
     String lang = "zh";
@@ -34,6 +34,8 @@ public class MainActivity extends Activity {
     IconView backView, fwdView;
     ProgressBar progress;
     ValueCallback<Uri[]> fileCallback;
+    View videoView;
+    WebChromeClient.CustomViewCallback videoCallback;
     static final int REQ_FILE = 41, REQ_EXPORT = 43, REQ_IMPORT = 44;
     static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
     int[] palette = {0xFF9B59B6,0xFF5DA9C4,0xFF48C9B0,0xFFEC7063,0xFFF5B041,0xFF5D6D7E,0xFF2E86C1,0xFF27AE60,0xFFD64570,0xFF7DCEA0};
@@ -59,6 +61,7 @@ public class MainActivity extends Activity {
         desktop = prefs.getBoolean("desktop", false);
         engine = prefs.getString("engine", "百度");
         lang = prefs.getString("lang", "zh");
+        webEn = "en".equals(lang);
         tabs.add(makeWebView());
         buildUI();
         handleIntent(getIntent());
@@ -410,6 +413,7 @@ public class MainActivity extends Activity {
         if (fwdView != null) fwdView.setColor(web().canGoForward() ? fg() : sub());
     }
     void goBack() {
+        if (videoView != null) { if (videoCallback != null) videoCallback.onCustomViewHidden(); return; }
         if (fullscreen) { fullscreen = false; applyFullscreen(); return; }
         if (overlayBox.getVisibility() == View.VISIBLE) { closeOverlay(); return; }
         if (!showingHome && web().canGoBack()) web().goBack();
@@ -432,6 +436,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         if (desktop) { s.setUserAgentString(DESKTOP_UA); }
+        else if (webEn) { String ua = s.getUserAgentString(); if (ua != null) s.setUserAgentString(ua.replace("zh-CN","en-US").replace("zh_CN","en_US")); }
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.setWebViewClient(new WebViewClient() {
@@ -442,7 +447,9 @@ public class MainActivity extends Activity {
                 catch (Exception e) { toast(t("打不开这个链接","Cannot open this link")); }
                 return true;
             }
+            @Override public void onPageStarted(WebView view, String url, Bitmap fav) { spoofLang(view); }
             @Override public void onPageFinished(WebView view, String url) {
+                spoofLang(view);
                 if (view == web() && !showingHome) {
                     if (addressBar != null && !addressBar.hasFocus()) {
                         String ttl = view.getTitle();
@@ -475,6 +482,24 @@ public class MainActivity extends Activity {
                 catch (Exception e) { fileCallback = null; return false; }
                 return true;
             }
+            @Override public void onShowCustomView(View view, CustomViewCallback cb) {
+                if (videoView != null) { cb.onCustomViewHidden(); return; }
+                videoView = view; videoCallback = cb;
+                view.setBackgroundColor(Color.BLACK);
+                root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+            @Override public void onHideCustomView() {
+                if (videoView == null) return;
+                root.removeView(videoView);
+                videoView = null; videoCallback = null;
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                applyFullscreen();
+            }
             @Override public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
                 new StyledBuilder(MainActivity.this).setMessage(message)
                     .setPositiveButton(t("好","OK"), (d, i) -> result.confirm())
@@ -494,7 +519,16 @@ public class MainActivity extends Activity {
     }
 
     void startDownload(String url, String ua, String cd, String mime) {
-        String name = URLUtil.guessFileName(url, cd, mime);
+        String name = null;
+        if (cd != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("filename\\*?=(?:UTF-8''|\")?([^\";]+)").matcher(cd);
+            if (m.find()) { try { name = java.net.URLDecoder.decode(m.group(1).trim(), "UTF-8"); } catch (Exception e) { name = m.group(1).trim(); } }
+        }
+        if (name == null || name.isEmpty()) {
+            String path = Uri.parse(url).getLastPathSegment();
+            if (path != null && path.contains(".")) { try { name = java.net.URLDecoder.decode(path, "UTF-8"); } catch (Exception e) { name = path; } }
+        }
+        if (name == null || name.isEmpty()) name = URLUtil.guessFileName(url, cd, mime);
         JSONArray a = readArr("downloads");
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
@@ -504,6 +538,7 @@ public class MainActivity extends Activity {
                 return;
             }
         }
+        final String guessedName = name;
         EditText nameEt = new EditText(this);
         nameEt.setText(name); nameEt.setSingleLine(true);
         nameEt.setSelection(0, name.contains(".") ? name.lastIndexOf('.') : name.length());
@@ -517,7 +552,7 @@ public class MainActivity extends Activity {
         new StyledBuilder(this).setTitle(t("下载文件", "Download file")).setView(form)
             .setPositiveButton(t("下载", "Download"), (d, w) -> {
                 String fn = nameEt.getText().toString().trim();
-                if (fn.isEmpty()) fn = name;
+                if (fn.isEmpty()) fn = guessedName;
                 beginDownload(url, ua, fn, mime);
             })
             .setNegativeButton(t("取消", "Cancel"), null).show();
@@ -755,9 +790,14 @@ public class MainActivity extends Activity {
         String u = normalize(input);
         if (u != null) loadUrl(u);
     }
+    void spoofLang(WebView v) {
+        if (!webEn) return;
+        v.evaluateJavascript("try{Object.defineProperty(navigator,'language',{get:function(){return 'en-US'}});Object.defineProperty(navigator,'languages',{get:function(){return ['en-US','en']}});}catch(e){}", null);
+    }
     void loadUrl(String url) {
         showWeb();
-        web().loadUrl(url);
+        if (webEn) { java.util.Map<String,String> h = new java.util.HashMap<>(); h.put("Accept-Language", "en-US,en;q=0.9"); web().loadUrl(url, h); }
+        else web().loadUrl(url);
         if (addressBar != null) addressBar.setText(url);
     }
 
@@ -1368,7 +1408,9 @@ android.content.ClipboardManager cm = (android.content.ClipboardManager) getSyst
                 new StyledBuilder(this).setTitle(t("语言","Language"))
                     .setItems(new String[]{"中文", "English"}, (dd, ii) -> {
                         lang = ii == 1 ? "en" : "zh";
+                        webEn = ii == 1;
                         prefs.edit().putString("lang", lang).apply();
+                        for (WebView w : tabs) { String ua = w.getSettings().getUserAgentString(); if (ua != null && !desktop) w.getSettings().setUserAgentString(webEn ? ua.replace("zh-CN","en-US").replace("zh_CN","en_US") : ua.replace("en-US","zh-CN").replace("en_US","zh_CN")); }
                         buildUI();
                         toast(ii == 1 ? "Language: English" : "语言：中文");
                     }).show();
